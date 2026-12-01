@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Askrates — Kiểm tra hiệu ứng</title>
+<style>
+body{background:#0b0b10;color:#eee;font-family:system-ui,Arial,sans-serif;margin:0;padding:22px;line-height:1.5}
+h1{font-size:20px;margin:0 0 6px}
+p.sub{color:#aaa;font-size:14px;margin:0 0 16px}
+.row{background:#17171d;border:1px solid #2a2a33;border-radius:12px;padding:13px 15px;margin:9px 0;font-size:15.5px}
+.ok{color:#7ee787;font-weight:700}.bad{color:#ff7b72;font-weight:700}.wait{color:#e8c268;font-weight:700}
+.small{font-size:12.5px;color:#999;word-break:break-all;margin-top:4px}
+button{margin-top:14px;padding:12px 20px;border-radius:999px;border:0;background:#e88654;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Kiểm tra hiệu ứng Askrates</h1>
+<p class="sub">Trang tự chạy 6 bài kiểm tra. Chụp màn hình kết quả gửi lại cho Nhi nhé.</p>
+<div id="out"></div>
+<button id="copyBtn" type="button">Sao chép kết quả</button>
+<script>
+const out = document.getElementById('out');
+const lines = [];
+function row(id, label){
+  const d = document.createElement('div');
+  d.className = 'row'; d.id = id;
+  d.innerHTML = '<span class="wait">ĐANG KIỂM TRA…</span> ' + label + '<div class="small"></div>';
+  out.appendChild(d);
+  return d;
+}
+function set(id, ok, detail){
+  const d = document.getElementById(id);
+  d.querySelector('span').className = ok ? 'ok' : 'bad';
+  d.querySelector('span').textContent = ok ? 'ĐẠT ✓' : 'TRƯỢT ✗';
+  if (detail) d.querySelector('.small').textContent = detail;
+  lines.push((ok ? 'PASS' : 'FAIL') + ' ' + id + ' ' + (detail || ''));
+}
+row('ua','Trình duyệt'); set('ua', true, navigator.userAgent);
+row('webgl1','WebGL 1 (hiệu ứng nền cần cái này)');
+try {
+  const c = document.createElement('canvas');
+  const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+  if (gl) {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    set('webgl1', true, 'Renderer: ' + renderer);
+  } else set('webgl1', false, 'Không tạo được WebGL context');
+} catch (e) { set('webgl1', false, 'Lỗi: ' + e.message); }
+row('webgl2','WebGL 2');
+try {
+  const gl2 = document.createElement('canvas').getContext('webgl2');
+  set('webgl2', !!gl2, gl2 ? '' : 'Không có WebGL2 (không bắt buộc)');
+} catch (e) { set('webgl2', false, e.message); }
+row('bgjs','Tải file chạy hiệu ứng (background.js)');
+fetch('src/background.js?v=3', { cache: 'no-store' })
+  .then(r => set('bgjs', r.ok, 'HTTP ' + r.status))
+  .catch(e => set('bgjs', false, e.message));
+row('three','Tải thư viện 3D (three.js từ CDN jsDelivr)');
+import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
+  .then(m => set('three', !!(m && m.WebGLRenderer), 'Module nạp thành công'))
+  .catch(e => set('three', false, e.message));
+row('font','Tải font chữ (media.prettysites.io)');
+fetch('https://media.prettysites.io/products/fastshot/v1/inter.woff2', { cache: 'no-store' })
+  .then(r => set('font', r.ok, 'HTTP ' + r.status))
+  .catch(e => set('font', false, e.message));
+document.getElementById('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(lines.join('\n')); document.getElementById('copyBtn').textContent = 'Đã sao chép ✓'; }
+  catch (e) { alert('Không sao chép được — chụp màn hình cũng được.'); }
+};
+</script>
+</body>
+</html>
