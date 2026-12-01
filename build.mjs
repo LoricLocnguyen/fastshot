@@ -6,4 +6,4 @@ for(const [name,type] of [['inter.woff2','woff2'],['pixelify-sans.ttf','ttf']]){
 html=html.replace('__SHADER_RUNTIME__',()=>result.outputFiles[0].text.replaceAll('</script','<\\/script'));
 await mkdir('dist',{recursive:true});await writeFile('dist/index.html',html);
 for(const name of ['INTER-LICENSE.txt','PIXELIFY-LICENSE.txt','THREE-LICENSE.txt'])await copyFile('public/media/'+name,'dist/'+name);
-console.log('Built portable Fastshot HTML with inline shaders, scripts and fonts');
+console.log('Built portable Askrates HTML with inline shaders, scripts and fonts');
