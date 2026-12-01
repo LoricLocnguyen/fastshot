@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const done=()=>document.documentElement.classList.remove('anim');
-document.querySelector('.tss-logo').addEventListener('animationend',done,{once:true});
+(document.querySelector('.tss-logo')||document.querySelector('.logos svg:last-child'))?.addEventListener('animationend',done,{once:true});
 setTimeout(done,2600);
 const container=document.querySelector('.stage-shader');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
