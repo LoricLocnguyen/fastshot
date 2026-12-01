@@ -60,6 +60,32 @@ row('three','Tải thư viện 3D (three.js từ CDN jsDelivr)');
 import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
   .then(m => set('three', !!(m && m.WebGLRenderer), 'Module nạp thành công'))
   .catch(e => set('three', false, e.message));
+row('motion','Cài đặt chuyển động của Windows (prefers-reduced-motion)');
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+set('motion', !mq.matches, mq.matches ? 'Đang ở chế độ GIẢM chuyển động — web sẽ đứng yên theo cài đặt này' : 'Bình thường (no-preference)');
+row('anim','Thử chạy hoạt ảnh thật trong 2 giây');
+import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(m => {
+  try {
+    const renderer = new m.WebGLRenderer({ antialias:true });
+    renderer.setSize(160, 90);
+    renderer.domElement.style.cssText = 'display:block;margin-top:8px;border-radius:8px';
+    document.getElementById('anim').appendChild(renderer.domElement);
+    const scene = new m.Scene();
+    const cam = new m.Camera();
+    const mat = new m.ShaderMaterial({ vertexShader:'void main(){gl_Position=vec4(position,1.0);}', fragmentShader:'precision highp float;uniform float time;void main(){gl_FragColor=vec4(abs(sin(time)),0.3,0.6,1.0);}' });
+    mat.uniforms = { time:{ value:0 } };
+    scene.add(new m.Mesh(new m.PlaneGeometry(2,2), mat));
+    let frames = 0;
+    const t0 = performance.now();
+    (function loop(){
+      frames++;
+      mat.uniforms.time.value += 0.05;
+      renderer.render(scene, cam);
+      if (performance.now() - t0 < 2000) requestAnimationFrame(loop);
+      else set('anim', frames > 20, 'Vẽ được ' + frames + ' khung hình trong 2 giây' + (frames > 20 ? ' — ô màu phía trên phải đổi màu liên tục' : ' — hoạt ảnh bị chặn hoặc quá chậm'));
+    })();
+  } catch (e) { set('anim', false, 'Lỗi: ' + e.message); }
+}).catch(e => set('anim', false, e.message));
 row('font','Tải font chữ (media.prettysites.io)');
 fetch('https://media.prettysites.io/products/fastshot/v1/inter.woff2', { cache: 'no-store' })
   .then(r => set('font', r.ok, 'HTTP ' + r.status))
